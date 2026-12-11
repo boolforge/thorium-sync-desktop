@@ -1,0 +1,55 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Fetch Android build-tools and platform
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/android-sdk/build-tools" "$HOME/android-sdk/platforms"
+          cd /tmp
+          curl -fsSL -o bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          unzip -q bt.zip -d "$HOME/android-sdk/build-tools"
+          mv "$HOME/android-sdk/build-tools/android-14" "$HOME/android-sdk/build-tools/34.0.0"
+          curl -fsSL -o platform.zip https://dl.google.com/android/repository/platform-35_r01.zip
+          unzip -q platform.zip -d "$HOME/android-sdk/platforms"
+          ls "$HOME/android-sdk/build-tools/34.0.0/d8" "$HOME/android-sdk/platforms/android-35/android.jar"
+
+      - name: Build
+        env:
+          ANDROID_JAR: /home/runner/android-sdk/platforms/android-35/android.jar
+          BUILD_TOOLS: /home/runner/android-sdk/build-tools/34.0.0
+        run: ./build.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: thorium-sync-desktop-apk
+          path: thorium-sync-desktop-v*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: thorium-sync-desktop-v*.apk
