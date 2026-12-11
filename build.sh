@@ -22,7 +22,7 @@ if [ ! -f "$ANDROID_JAR" ]; then
   echo "ERROR: ANDROID_JAR not found: $ANDROID_JAR" >&2
   exit 1
 fi
-for tool in d8 aapt2 zipalign apksigner; do
+for tool in d8 aapt aapt2 zipalign apksigner; do
   if [ ! -x "$BUILD_TOOLS/$tool" ]; then
     echo "ERROR: $tool not found in BUILD_TOOLS=$BUILD_TOOLS" >&2
     exit 1
@@ -67,7 +67,7 @@ if [ ! -f "$KEYSTORE" ]; then
 fi
 
 "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$KEY_PASS" \
-  --key-pass "pass:$KEY_PASS" --v1-signing-enabled false --v2-signing-enabled true \
+  --key-pass "pass:$KEY_PASS" --v1-signing-enabled true --v2-signing-enabled true \
   --v3-signing-enabled true --out "$OUT_APK" "$BUILD/aligned.apk"
 "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
 

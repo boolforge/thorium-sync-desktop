@@ -71,7 +71,15 @@ final class ChromeSignin {
                         ThoriumSyncDesktop.log(
                                 "startAddAccountFlow intercepted -> opening web sign-in picker");
                         open.setAccessible(true);
-                        open.invoke(null, tab, gurl);
+                        // openAccountPickerBottomSheetForWebSignin(Tab, GURL, CoreAccountId);
+                        // the CoreAccountId is null for a fresh sign-in.
+                        Class<?>[] params = open.getParameterTypes();
+                        Object[] callArgs = new Object[params.length];
+                        callArgs[0] = tab;
+                        if (params.length > 1) {
+                            callArgs[1] = gurl;
+                        }
+                        open.invoke(null, callArgs);
                         // Swallow the original call: the account list is useless without GMS.
                         param.setResult(null);
                     } catch (Throwable t) {
